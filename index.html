@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Antony Music App</title>
+<link rel="manifest" href="manifest.json">
+<style>
+body { margin:0; font-family:Arial; background:#000; color:white; }
+h1 { text-align:center; padding:15px; }
+#playlist { padding:10px; margin-bottom:120px; }
+.song { padding:15px; border-bottom:1px solid #222; cursor:pointer; }
+.song:hover { background:#1db954; }
+.player { position:fixed; bottom:0; left:0; right:0; background:#111; padding:10px; display:none; }
+.player.active { display:block; }
+.controls { display:flex; justify-content:center; align-items:center; }
+.play-btn {
+  width:65px; height:65px; border-radius:50%;
+  background:#1db954; display:flex; justify-content:center;
+  align-items:center; font-size:28px; color:black; margin:0 20px;
+}
+button.small { background:none; border:none; color:white; font-size:22px; }
+#progress { width:100%; }
+</style>
+</head>
+<body>
+
+<h1>🎧 Antony Music</h1>
+
+<input type="file" id="folderInput" webkitdirectory directory multiple accept="audio/*" style="margin:10px;">
+
+<div id="playlist"></div>
+
+<div class="player" id="playerBar">
+    <div id="currentSong">No song playing</div>
+    <input type="range" id="progress" value="0">
+    <div class="controls">
+        <button class="small" onclick="prevSong()">⏮</button>
+        <div class="play-btn" onclick="togglePlay()">▶</div>
+        <button class="small" onclick="nextSong()">⏭</button>
+    </div>
+</div>
+
+<audio id="audioPlayer"></audio>
+
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('service-worker.js');
+}
+
+let songs = [];
+let currentIndex = 0;
+
+const audio = document.getElementById("audioPlayer");
+const playlistDiv = document.getElementById("playlist");
+const progress = document.getElementById("progress");
+const playerBar = document.getElementById("playerBar");
+const currentSongText = document.getElementById("currentSong");
+
+document.getElementById("folderInput").addEventListener("change", function(event) {
+    songs = Array.from(event.target.files).filter(file => file.type.startsWith("audio/"));
+    songs.sort((a,b)=>a.name.localeCompare(b.name));
+    displayPlaylist();
+});
+
+function displayPlaylist() {
+    playlistDiv.innerHTML = "";
+    songs.forEach((song, index) => {
+        let div = document.createElement("div");
+        div.className = "song";
+        div.innerText = song.name;
+        div.onclick = () => playSong(index);
+        playlistDiv.appendChild(div);
+    });
+}
+
+function playSong(index) {
+    currentIndex = index;
+    audio.src = URL.createObjectURL(songs[index]);
+    audio.play();
+    currentSongText.innerText = songs[index].name;
+    playerBar.classList.add("active");
+}
+
+function togglePlay() { audio.paused ? audio.play() : audio.pause(); }
+
+function nextSong() {
+    if (!songs.length) return;
+    currentIndex = (currentIndex + 1) % songs.length;
+    playSong(currentIndex);
+}
+
+function prevSong() {
+    if (!songs.length) return;
+    currentIndex = (currentIndex - 1 + songs.length) % songs.length;
+    playSong(currentIndex);
+}
+
+audio.addEventListener("timeupdate", () => {
+    progress.max = audio.duration || 0;
+    progress.value = audio.currentTime;
+});
+
+progress.addEventListener("input", () => {
+    audio.currentTime = progress.value;
+});
+</script>
+
+</body>
+</html>
